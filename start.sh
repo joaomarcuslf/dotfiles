@@ -226,6 +226,24 @@ install_monaspace() {
   fc-cache -f "$dir"
 }
 
+# Mac-style keyboard shortcuts on Linux (https://github.com/RedBearAK/toshy).
+# Its installer asks its own questions and runs sudo itself.
+install_toshy() {
+  if [ "$OS" != Linux ]; then
+    warn "Toshy is only for Linux; macOS already has these shortcuts"
+    return 0
+  fi
+  if [ -d "$HOME/.config/toshy" ]; then
+    echo "Toshy is already installed"
+    return 0
+  fi
+  # Kept around: uninstalling runs from this folder (./setup_toshy.py uninstall)
+  local src="$HOME/.local/src/toshy"
+  clone_once https://github.com/RedBearAK/toshy.git "$src"
+  (cd "$src" && ./setup_toshy.py install)
+  warn "Log out and back in (or reboot) if the Toshy tray icon does not show up"
+}
+
 install_git-extras() {
   pkg_install git-extras git-extras git-extras git-extras
 }
@@ -333,6 +351,7 @@ OPTIONAL_TOOLS=(
   "insomnia|Insomnia"
   "docker|Docker"
 )
+[ "$OS" = Linux ] && OPTIONAL_TOOLS+=("toshy|Toshy (Mac-style keyboard shortcuts)")
 
 info "Detected $OS ($ARCH), using $PKG"
 

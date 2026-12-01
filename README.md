@@ -11,10 +11,10 @@ cd dotfiles
 sudo chmod +x start.sh
 ./start.sh      # asks before each optional tool
 ./start.sh -y   # installs everything without asking
-./start.sh ruby # only installs the named tools (node, ruby, python, clojure, firacode, monaspace, git-extras, tig, lazygit, insomnia, docker)
+./start.sh ruby # only installs the named tools (node, ruby, python, clojure, firacode, monaspace, git-extras, tig, lazygit, insomnia, docker, toshy)
 ```
 
-Works on macOS (Homebrew) and Linux (apt, dnf or pacman), and it is safe to run again. Optional tools: Node (nvm), Ruby (rvm), Python (Miniconda), Clojure (Java + Clojure CLI, optionally Leiningen), the FiraCode and [Monaspace](https://github.com/githubnext/monaspace) fonts, [git-extras](https://github.com/tj/git-extras), [tig](https://jonas.github.io/tig/), [lazygit](https://github.com/jesseduffield/lazygit), [Insomnia](https://insomnia.rest/) and [Docker](https://www.docker.com/).
+Works on macOS (Homebrew) and Linux (apt, dnf or pacman), and it is safe to run again. Optional tools: Node (nvm), Ruby (rvm), Python (Miniconda), Clojure (Java + Clojure CLI, optionally Leiningen), the FiraCode and [Monaspace](https://github.com/githubnext/monaspace) fonts, [git-extras](https://github.com/tj/git-extras), [tig](https://jonas.github.io/tig/), [lazygit](https://github.com/jesseduffield/lazygit), [Insomnia](https://insomnia.rest/), [Docker](https://www.docker.com/) and, on Linux only, [Toshy](https://github.com/RedBearAK/toshy) for Mac-style keyboard shortcuts (uninstall with `~/.local/src/toshy/setup_toshy.py uninstall`).
 
 To add a tool, write an `install_<name>` function in `start.sh` and add it to the `OPTIONAL_TOOLS` list.
 
