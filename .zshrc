@@ -13,7 +13,6 @@ if [ -f ~/.bash_locals ]; then
 fi
 
 ENABLE_LOAD_NVM=1
-ENABLE_LS_ON_ENTER=1
 
 # Keep the dotfiles up to date: find the repo through the ~/.zshrc symlink and
 # fast-forward master when it is behind. Only on master with no local changes,
@@ -42,29 +41,7 @@ load-nvmrc() {
   fi
 }
 
-run-ls() {
-  if [ "$ENABLE_LS_ON_ENTER" -gt 0 ]; then
-    ls -la
-  fi
-}
-
-load-setup() {
-  if [[ -f ../../setup.sh && -r ../../setup.sh ]]; then
-    sh ../../setup.sh
-  fi
-
-  if [[ -f ../setup.sh && -r ../setup.sh ]]; then
-    sh ../setup.sh
-  fi
-
-  if [[ -f setup.sh && -r setup.sh ]]; then
-    sh setup.sh
-  fi
-}
-
 add-zsh-hook chpwd load-nvmrc
-add-zsh-hook chpwd run-ls
-add-zsh-hook chpwd load-setup
 
 ENABLE_CORRECTION="true"
 
