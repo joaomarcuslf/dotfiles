@@ -23,7 +23,10 @@ To add a tool, write an `install_<name>` function in `start.sh` and add it to th
 ```sh
 ./setup.sh git   # git name/e-mail + GPG signed commits; copies the key and opens GitHub to paste it
 ./setup.sh terminal   # GNOME Terminal font (Monaspace Neon by default) and One Dark colors
+./setup.sh desktop    # Linux Mint Cinnamon closer to macOS: button order, top bar + Plank dock, hot corner, Inter font, Ulauncher on Cmd+Space, WhiteSur theme
 ```
+
+`setup.sh desktop` saves your previous settings the first time it runs; undo with `bash ~/.config/dotfiles/desktop-restore.sh`.
 
 Run `./setup.sh` with no arguments to list what it can set up. Shared helpers for both scripts live in `scripts/common.sh`.
 

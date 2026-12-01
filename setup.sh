@@ -136,12 +136,205 @@ setup_terminal() {
 }
 
 # ---------------------------------------------------------------------------
+# desktop: make Linux Mint Cinnamon look and feel closer to macOS
+# ---------------------------------------------------------------------------
+
+# autostart <name> <command>: starts the command when you log in.
+autostart() {
+  mkdir -p "$HOME/.config/autostart"
+  printf '[Desktop Entry]\nType=Application\nName=%s\nExec=%s\nX-GNOME-Autostart-enabled=true\n' \
+    "$1" "$2" >"$HOME/.config/autostart/$1.desktop"
+}
+
+# Prints the path of an app's .desktop file, for Plank launchers.
+desktop_file() {
+  local dir
+  for dir in "$HOME/.local/share/applications" /usr/share/applications \
+    "$HOME/.local/share/flatpak/exports/share/applications" /var/lib/flatpak/exports/share/applications; do
+    [ -f "$dir/$1" ] && { echo "$dir/$1"; return 0; }
+  done
+  return 1
+}
+
+# Reads or changes one setting in a Cinnamon applet's JSON config.
+#   applet_setting <file> <key>          prints the value
+#   applet_setting <file> <key> <value>  sets it
+applet_setting() {
+  python3 -I - "$@" <<'EOF'
+import json, sys
+path, key = sys.argv[1], sys.argv[2]
+data = json.load(open(path))
+if len(sys.argv) > 3:
+    data[key]["value"] = sys.argv[3]
+    json.dump(data, open(path, "w"), indent=4)
+else:
+    value = data.get(key, {}).get("value")
+    print(" ".join(value) if isinstance(value, list) else value or "")
+EOF
+}
+
+setup_desktop() {
+  if ! gsettings list-schemas 2>/dev/null | grep -qx org.cinnamon; then
+    warn "This setup is for Linux Mint Cinnamon."
+    return 1
+  fi
+  local spices="$HOME/.config/cinnamon/spices"
+  local window_list menu
+  window_list="$(ls "$spices"/grouped-window-list@cinnamon.org/*.json 2>/dev/null | head -1)"
+  menu="$(ls "$spices"/menu@cinnamon.org/*.json 2>/dev/null | head -1)"
+
+  # Save the current settings once, so the first run can always be undone
+  local restore="$HOME/.config/dotfiles/desktop-restore.sh"
+  if [ ! -f "$restore" ]; then
+    mkdir -p "$(dirname "$restore")"
+    local k
+    {
+      echo "# Undoes ./setup.sh desktop (settings from before its first run)"
+      for k in "org.cinnamon.desktop.wm.preferences button-layout" "org.cinnamon panels-enabled" \
+        "org.cinnamon panels-height" "org.cinnamon enabled-applets" "org.cinnamon hotcorner-layout" \
+        "org.cinnamon.desktop.interface font-name" "org.cinnamon.desktop.wm.preferences titlebar-font" \
+        "org.gnome.desktop.interface font-name" "org.cinnamon.desktop.interface gtk-theme" \
+        "org.cinnamon.desktop.interface icon-theme" "org.cinnamon.desktop.interface cursor-theme" \
+        "org.cinnamon.desktop.wm.preferences theme" "org.cinnamon.theme name"; do
+        printf 'gsettings set %s %q\n' "$k" "$(gsettings get $k)"
+      done
+      if [ -n "$menu" ]; then
+        cp "$menu" "$restore.menu.json"
+        printf 'cp %q %q\n' "$restore.menu.json" "$menu"
+      fi
+      echo 'rm -f ~/.config/autostart/plank.desktop ~/.config/autostart/ulauncher.desktop'
+      echo 'pkill -x plank; pkill -f bin/ulauncher'
+    } >"$restore"
+    echo "Saved your current settings. To undo everything: bash $restore"
+  fi
+
+  info "1. Window buttons in macOS order: close, minimize, maximize"
+  gsettings set org.cinnamon.desktop.wm.preferences button-layout 'close,minimize,maximize:'
+
+  info "2. Bar at the top, Plank dock at the bottom"
+  # The apps pinned to the window list move to the dock
+  local pinned=""
+  [ -n "$window_list" ] && pinned="$(applet_setting "$window_list" pinned-apps)"
+  gsettings set org.cinnamon panels-enabled "['1:0:top']"
+  gsettings set org.cinnamon panels-height "['1:30']"
+  # The dock shows the open windows, so the bar does not need a window list
+  gsettings set org.cinnamon enabled-applets "$(gsettings get org.cinnamon enabled-applets | python3 -I -c '
+import ast, sys
+print([a for a in ast.literal_eval(sys.stdin.read()) if "window-list@" not in a])')"
+
+  has plank || pkg_install - plank plank -
+  if has plank; then
+    local launchers="$HOME/.config/plank/dock1/launchers" items=() app file
+    if [ ! -d "$launchers" ]; then
+      mkdir -p "$launchers"
+      for app in $pinned; do
+        file="$(desktop_file "$app")" || continue
+        printf '[PlankDockItemPreferences]\nLauncher=file://%s\n' "$file" >"$launchers/${app%.desktop}.dockitem"
+        items+=("'${app%.desktop}.dockitem'")
+      done
+    fi
+    local dock=net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/
+    gsettings set $dock position bottom
+    gsettings set $dock hide-mode intelligent # hides only when a window covers it
+    gsettings set $dock zoom-enabled true
+    gsettings set $dock icon-size 48
+    if [ ${#items[@]} -gt 0 ]; then
+      gsettings set $dock dock-items "[$(IFS=,; echo "${items[*]}")]"
+    fi
+    autostart plank plank
+    pgrep -x plank >/dev/null || (setsid plank >/dev/null 2>&1 &)
+  else
+    warn "Plank is not in this distro's repositories; install it by hand"
+  fi
+
+  info "3. Top right corner shows all windows (like Mission Control)"
+  gsettings set org.cinnamon hotcorner-layout "['expo:false:0', 'scale:true:0', 'scale:false:0', 'desktop:false:0']"
+
+  info "4. Inter as the interface font"
+  fc-list : family | grep -qx Inter || pkg_install - fonts-inter rsms-inter-fonts inter-font
+  gsettings set org.cinnamon.desktop.interface font-name 'Inter 10'
+  gsettings set org.cinnamon.desktop.wm.preferences titlebar-font 'Inter Semi-Bold 10'
+  gsettings set org.gnome.desktop.interface font-name 'Inter 10' 2>/dev/null || true
+
+  info "5. Ulauncher as Spotlight"
+  if ! has ulauncher; then
+    case $PKG in
+      apt)
+        local url tmp
+        url="$(curl -fsSL https://api.github.com/repos/Ulauncher/Ulauncher/releases/latest |
+          sed -n 's/.*"browser_download_url": *"\([^"]*_all\.deb\)".*/\1/p' | head -1)"
+        [ -n "$url" ] || { warn "Could not find the Ulauncher .deb"; return 1; }
+        tmp="$(mktemp -d)"
+        curl -fsSL "$url" -o "$tmp/ulauncher.deb"
+        sudo apt-get install -y "$tmp/ulauncher.deb"
+        rm -rf "$tmp"
+        ;;
+      dnf) pkg_install - - ulauncher - ;;
+      *) warn "Install Ulauncher by hand: https://ulauncher.io" ;;
+    esac
+  fi
+  if has ulauncher; then
+    # Toshy turns Cmd+Space into Ctrl+Esc on Cinnamon, so Ulauncher listens
+    # there and the Mint menu goes back to the Super key.
+    local settings="$HOME/.config/ulauncher/settings.json"
+    mkdir -p "$(dirname "$settings")"
+    python3 -I - "$settings" <<'EOF'
+import json, os, sys
+path = sys.argv[1]
+data = json.load(open(path)) if os.path.exists(path) else {}
+data["hotkey-show-app"] = "<Primary>Escape"
+json.dump(data, open(path, "w"), indent=4)
+EOF
+    [ -n "$menu" ] && applet_setting "$menu" overlay-key 'Super_L::Super_R'
+    autostart ulauncher 'ulauncher --hide-window'
+    pkill -f bin/ulauncher || true # nothing to stop on the first run
+    (setsid ulauncher --hide-window >/dev/null 2>&1 &)
+    echo "Cmd+Space (Ctrl+Esc) opens Ulauncher; the Super key opens the Mint menu."
+  fi
+
+  info "6. WhiteSur theme (window, panel, icons and cursor in the macOS style)"
+  local accent
+  accent="$(read_default "Accent color (default=blue, purple, pink, red, orange, yellow, green, grey)" pink)"
+  # Installed here first: when they are missing, WhiteSur's own installer
+  # takes drastic steps (resetting the clock, wiping apt's lists, pacman -Syyu)
+  pkg_install - "sassc libglib2.0-dev-bin libxml2-utils" "sassc glib2-devel libxml2" "sassc glib2 libxml2"
+  local src="$HOME/.local/src" repo
+  for repo in WhiteSur-gtk-theme WhiteSur-icon-theme WhiteSur-cursors; do
+    if [ -d "$src/$repo/.git" ]; then
+      git -C "$src/$repo" pull -q --ff-only
+    else
+      git clone -q --depth 1 "https://github.com/vinceliuice/$repo.git" "$src/$repo"
+    fi
+  done
+  # Installs into ~/.themes and ~/.local/share/icons (no sudo)
+  (cd "$src/WhiteSur-gtk-theme" && ./install.sh -c dark -t "$accent")
+  (cd "$src/WhiteSur-icon-theme" && ./install.sh -t "$accent")
+  (cd "$src/WhiteSur-cursors" && ./install.sh)
+
+  local suffix=""
+  [ "$accent" = default ] || suffix="-$accent"
+  gsettings set org.cinnamon.desktop.interface gtk-theme "WhiteSur-Dark$suffix"
+  gsettings set org.cinnamon.desktop.wm.preferences theme "WhiteSur-Dark$suffix"
+  gsettings set org.cinnamon.theme name "WhiteSur-Dark$suffix"
+  gsettings set org.cinnamon.desktop.interface icon-theme "WhiteSur$suffix-dark"
+  gsettings set org.cinnamon.desktop.interface cursor-theme WhiteSur-cursors
+  # WhiteSur also has a Plank theme; Plank looks for themes in its own folder
+  if [ -d "$HOME/.themes/WhiteSur-Dark$suffix/plank" ] && has plank; then
+    mkdir -p "$HOME/.local/share/plank/themes"
+    ln -sfn "$HOME/.themes/WhiteSur-Dark$suffix/plank" "$HOME/.local/share/plank/themes/WhiteSur-Dark$suffix"
+    gsettings set net.launchpad.plank.dock.settings:/net/launchpad/plank/docks/dock1/ theme "WhiteSur-Dark$suffix"
+  fi
+  echo "Some apps pick up the new theme and cursor only after logging out and back in."
+}
+
+# ---------------------------------------------------------------------------
 # Run
 # ---------------------------------------------------------------------------
 
 SETUPS=(
   "git|Git identity and GPG commit signing"
   "terminal|GNOME Terminal font (Monaspace Neon by default) and One Dark colors"
+  "desktop|macOS look for Cinnamon: buttons, top bar + Plank dock, hot corner, Inter, Ulauncher, WhiteSur"
 )
 
 usage() {
