@@ -11,10 +11,10 @@ cd dotfiles
 sudo chmod +x start.sh
 ./start.sh      # asks before each optional tool
 ./start.sh -y   # installs everything without asking
-./start.sh ruby # only installs the named tools (node, ruby, python, clojure, firacode, git-extras, tig, lazygit, insomnia, docker)
+./start.sh ruby # only installs the named tools (node, ruby, python, clojure, firacode, monaspace, git-extras, tig, lazygit, insomnia, docker)
 ```
 
-Works on macOS (Homebrew) and Linux (apt, dnf or pacman), and it is safe to run again. Optional tools: Node (nvm), Ruby (rvm), Python (Miniconda), Clojure (Java + Clojure CLI, optionally Leiningen), the FiraCode font, [git-extras](https://github.com/tj/git-extras), [tig](https://jonas.github.io/tig/), [lazygit](https://github.com/jesseduffield/lazygit), [Insomnia](https://insomnia.rest/) and [Docker](https://www.docker.com/).
+Works on macOS (Homebrew) and Linux (apt, dnf or pacman), and it is safe to run again. Optional tools: Node (nvm), Ruby (rvm), Python (Miniconda), Clojure (Java + Clojure CLI, optionally Leiningen), the FiraCode and [Monaspace](https://github.com/githubnext/monaspace) fonts, [git-extras](https://github.com/tj/git-extras), [tig](https://jonas.github.io/tig/), [lazygit](https://github.com/jesseduffield/lazygit), [Insomnia](https://insomnia.rest/) and [Docker](https://www.docker.com/).
 
 To add a tool, write an `install_<name>` function in `start.sh` and add it to the `OPTIONAL_TOOLS` list.
 
@@ -22,6 +22,7 @@ To add a tool, write an `install_<name>` function in `start.sh` and add it to th
 
 ```sh
 ./setup.sh git   # git name/e-mail + GPG signed commits; copies the key and opens GitHub to paste it
+./setup.sh terminal   # GNOME Terminal font (Monaspace Neon by default) and One Dark colors
 ```
 
 Run `./setup.sh` with no arguments to list what it can set up. Shared helpers for both scripts live in `scripts/common.sh`.

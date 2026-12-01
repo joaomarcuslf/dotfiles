@@ -206,6 +206,26 @@ install_firacode() {
   fi
 }
 
+install_monaspace() {
+  if [ "$PKG" = brew ]; then
+    brew install --cask font-monaspace
+    return
+  fi
+  fc-list | grep -qi "Monaspace Neon" && return 0
+  # Not packaged by the distros, so use the GitHub release (static .otf files)
+  local version tmp dir="$HOME/.local/share/fonts/monaspace"
+  version="$(curl -fsSL https://api.github.com/repos/githubnext/monaspace/releases/latest |
+    sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')"
+  [ -n "$version" ] || { warn "Could not find the latest Monaspace version"; return 1; }
+  has unzip || pkg_install - unzip unzip unzip
+  tmp="$(mktemp -d)"
+  curl -fsSL "https://github.com/githubnext/monaspace/releases/download/$version/monaspace-static-$version.zip" -o "$tmp/monaspace.zip"
+  mkdir -p "$dir"
+  unzip -j -o -q "$tmp/monaspace.zip" '*.otf' -d "$dir"
+  rm -rf "$tmp"
+  fc-cache -f "$dir"
+}
+
 install_git-extras() {
   pkg_install git-extras git-extras git-extras git-extras
 }
@@ -306,6 +326,7 @@ OPTIONAL_TOOLS=(
   "python|Miniconda and Python"
   "clojure|Java and Clojure"
   "firacode|FiraCode font"
+  "monaspace|Monaspace font"
   "git-extras|git-extras"
   "tig|tig"
   "lazygit|lazygit"

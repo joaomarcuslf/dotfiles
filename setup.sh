@@ -98,11 +98,50 @@ setup_git() {
 }
 
 # ---------------------------------------------------------------------------
+# terminal: font of the GNOME Terminal default profile
+# ---------------------------------------------------------------------------
+
+setup_terminal() {
+  if ! has gnome-terminal || ! has gsettings; then
+    warn "GNOME Terminal not found. Hyper takes its font from .hyper.js."
+    return 1
+  fi
+  local font profile schema
+  font="$(read_default "Font and size" "Monaspace Neon 11")"
+  if ! fc-list | grep -qi "${font% *}"; then
+    warn "Font \"${font% *}\" is not installed. Try: ./start.sh monaspace (or firacode)"
+    return 1
+  fi
+  profile="$(gsettings get org.gnome.Terminal.ProfilesList default | tr -d "'")"
+  schema="org.gnome.Terminal.Legacy.Profile:/org/gnome/terminal/legacy/profiles:/:$profile/"
+  gsettings set "$schema" use-system-font false
+  gsettings set "$schema" font "$font"
+
+  # One Dark colors. Bright black is gray, not the background, so
+  # zsh-autosuggestions stays readable.
+  gsettings set "$schema" use-theme-colors false
+  gsettings set "$schema" background-color '#282C34'
+  gsettings set "$schema" foreground-color '#ABB2BF'
+  gsettings set "$schema" bold-color-same-as-fg true
+  gsettings set "$schema" cursor-colors-set true
+  gsettings set "$schema" cursor-background-color '#528BFF'
+  gsettings set "$schema" cursor-foreground-color '#282C34'
+  gsettings set "$schema" highlight-colors-set true
+  gsettings set "$schema" highlight-background-color '#3E4451'
+  gsettings set "$schema" highlight-foreground-color '#ABB2BF'
+  gsettings set "$schema" palette "['#1E2127', '#E06C75', '#98C379', '#D19A66', '#61AFEF', '#C678DD', '#56B6C2', '#ABB2BF', '#5C6370', '#E06C75', '#98C379', '#D19A66', '#61AFEF', '#C678DD', '#56B6C2', '#FFFFFF']"
+
+  echo "GNOME Terminal now uses $font with the One Dark colors. Open terminals update right away."
+  echo "Note: GNOME Terminal does not draw ligatures or Monaspace texture healing."
+}
+
+# ---------------------------------------------------------------------------
 # Run
 # ---------------------------------------------------------------------------
 
 SETUPS=(
   "git|Git identity and GPG commit signing"
+  "terminal|GNOME Terminal font (Monaspace Neon by default) and One Dark colors"
 )
 
 usage() {
