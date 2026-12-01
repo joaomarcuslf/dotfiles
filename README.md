@@ -11,10 +11,10 @@ cd dotfiles
 sudo chmod +x start.sh
 ./start.sh      # asks before each optional tool
 ./start.sh -y   # installs everything without asking
-./start.sh ruby # only installs the named tools (node, ruby, python, clojure)
+./start.sh ruby # only installs the named tools (node, ruby, python, clojure, firacode, git-extras, tig, lazygit, insomnia, docker)
 ```
 
-Works on macOS (Homebrew) and Linux (apt, dnf or pacman), and it is safe to run again. Optional tools: Node (nvm), Ruby (rvm), Python (Miniconda) and Clojure (Java + Clojure CLI, optionally Leiningen).
+Works on macOS (Homebrew) and Linux (apt, dnf or pacman), and it is safe to run again. Optional tools: Node (nvm), Ruby (rvm), Python (Miniconda), Clojure (Java + Clojure CLI, optionally Leiningen), the FiraCode font, [git-extras](https://github.com/tj/git-extras), [tig](https://jonas.github.io/tig/), [lazygit](https://github.com/jesseduffield/lazygit), [Insomnia](https://insomnia.rest/) and [Docker](https://www.docker.com/).
 
 To add a tool, write an `install_<name>` function in `start.sh` and add it to the `OPTIONAL_TOOLS` list.
 
@@ -27,17 +27,12 @@ To add a tool, write an `install_<name>` function in `start.sh` and add it to th
 Run `./setup.sh` with no arguments to list what it can set up. Shared helpers for both scripts live in `scripts/common.sh`.
 
 ## To manually install:
-- [FiraCode](https://github.com/tonsky/FiraCode/wiki/Installing)
-- [git-extras](https://github.com/tj/git-extras/blob/master/Installation.md)
 - [Hyper](https://hyper.is/)
-- [Docker](https://www.docker.com/)
 - [Gitkraken](https://www.gitkraken.com/)
 - [VsCode](https://code.visualstudio.com/)
 
 ## Recommended:
 - [pip](https://pip.pypa.io/en/stable/installing/)
-- [tig](https://jonas.github.io/tig/INSTALL.html)
-- [Insomnia](https://insomnia.rest/download)
 - [RStudio](https://rstudio.com/products/rstudio/download/)
 - [R](https://cran.r-project.org/)
 - [Anaconda](https://docs.anaconda.com/anaconda/install/)
