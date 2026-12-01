@@ -85,20 +85,14 @@ export GOROOT=/usr/local/go
 export GOPATH=$HOME/go
 export PATH=$PATH:$GOROOT/bin
 
-# >>> conda initialize >>>
-# !! Contents within this block are managed by 'conda init' !!
-__conda_setup="$('/Users/joaolemos/opt/anaconda3/bin/conda' 'shell.zsh' 'hook' 2>/dev/null)"
-if [ $? -eq 0 ]; then
-  eval "$__conda_setup"
-else
-  if [ -f "/Users/joaolemos/opt/anaconda3/etc/profile.d/conda.sh" ]; then
-    . "/Users/joaolemos/opt/anaconda3/etc/profile.d/conda.sh"
-  else
-    export PATH="/Users/joaolemos/opt/anaconda3/bin:$PATH"
+# Conda (installed by start.sh in ~/miniconda3; also finds other common locations)
+for __conda_dir in "$HOME/miniconda3" "$HOME/miniconda" "$HOME/anaconda3" "$HOME/opt/anaconda3"; do
+  if [ -x "$__conda_dir/bin/conda" ]; then
+    eval "$("$__conda_dir/bin/conda" shell.zsh hook 2>/dev/null)"
+    break
   fi
-fi
-unset __conda_setup
-# <<< conda initialize <<<
+done
+unset __conda_dir
 
 export NVM_DIR="$([ -z "${XDG_CONFIG_HOME-}" ] && printf %s "${HOME}/.nvm" || printf %s "${XDG_CONFIG_HOME}/nvm")"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" # This loads nvm
