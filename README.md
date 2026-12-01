@@ -9,8 +9,22 @@ git clone https://github.com/joaomarcuslf/dotfiles/
 cd dotfiles
 
 sudo chmod +x start.sh
-./start.sh
+./start.sh      # asks before each optional tool
+./start.sh -y   # installs everything without asking
+./start.sh ruby # only installs the named tools (node, ruby, python, clojure)
 ```
+
+Works on macOS (Homebrew) and Linux (apt, dnf or pacman), and it is safe to run again. Optional tools: Node (nvm), Ruby (rvm), Python (Miniconda) and Clojure (Java + Clojure CLI, optionally Leiningen).
+
+To add a tool, write an `install_<name>` function in `start.sh` and add it to the `OPTIONAL_TOOLS` list.
+
+## Setup (after installing):
+
+```sh
+./setup.sh git   # git name/e-mail + GPG signed commits; copies the key and opens GitHub to paste it
+```
+
+Run `./setup.sh` with no arguments to list what it can set up. Shared helpers for both scripts live in `scripts/common.sh`.
 
 ## To manually install:
 - [FiraCode](https://github.com/tonsky/FiraCode/wiki/Installing)
