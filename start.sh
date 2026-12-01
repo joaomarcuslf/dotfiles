@@ -198,6 +198,142 @@ install_clojure() {
   fi
 }
 
+install_firacode() {
+  if [ "$PKG" = brew ]; then
+    brew install --cask font-fira-code
+  else
+    pkg_install - fonts-firacode fira-code-fonts ttf-fira-code
+  fi
+}
+
+install_monaspace() {
+  if [ "$PKG" = brew ]; then
+    brew install --cask font-monaspace
+    return
+  fi
+  fc-list | grep -qi "Monaspace Neon" && return 0
+  # Not packaged by the distros, so use the GitHub release (static .otf files)
+  local version tmp dir="$HOME/.local/share/fonts/monaspace"
+  version="$(curl -fsSL https://api.github.com/repos/githubnext/monaspace/releases/latest |
+    sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p')"
+  [ -n "$version" ] || { warn "Could not find the latest Monaspace version"; return 1; }
+  has unzip || pkg_install - unzip unzip unzip
+  tmp="$(mktemp -d)"
+  curl -fsSL "https://github.com/githubnext/monaspace/releases/download/$version/monaspace-static-$version.zip" -o "$tmp/monaspace.zip"
+  mkdir -p "$dir"
+  unzip -j -o -q "$tmp/monaspace.zip" '*.otf' -d "$dir"
+  rm -rf "$tmp"
+  fc-cache -f "$dir"
+}
+
+# Mac-style keyboard shortcuts on Linux (https://github.com/RedBearAK/toshy).
+# Its installer asks its own questions and runs sudo itself.
+install_toshy() {
+  if [ "$OS" != Linux ]; then
+    warn "Toshy is only for Linux; macOS already has these shortcuts"
+    return 0
+  fi
+  if [ -d "$HOME/.config/toshy" ]; then
+    echo "Toshy is already installed"
+    return 0
+  fi
+  # Kept around: uninstalling runs from this folder (./setup_toshy.py uninstall)
+  local src="$HOME/.local/src/toshy"
+  clone_once https://github.com/RedBearAK/toshy.git "$src"
+  (cd "$src" && ./setup_toshy.py install)
+  warn "Log out and back in (or reboot) if the Toshy tray icon does not show up"
+}
+
+install_git-extras() {
+  pkg_install git-extras git-extras git-extras git-extras
+}
+
+install_tig() {
+  pkg_install tig tig tig tig
+}
+
+install_lazygit() {
+  if has lazygit; then
+    return 0
+  fi
+  case $PKG in
+    brew) brew install lazygit; return ;;
+    pacman) pkg_install - - - lazygit; return ;;
+  esac
+  # apt and dnf do not ship lazygit everywhere, so use the GitHub release
+  local version arch tmp
+  version="$(curl -fsSL https://api.github.com/repos/jesseduffield/lazygit/releases/latest |
+    sed -n 's/.*"tag_name": *"v\([^"]*\)".*/\1/p')"
+  [ -n "$version" ] || { warn "Could not find the latest lazygit version"; return 1; }
+  case $ARCH in
+    arm64 | aarch64) arch=arm64 ;;
+    *) arch=x86_64 ;;
+  esac
+  tmp="$(mktemp -d)"
+  curl -fsSL "https://github.com/jesseduffield/lazygit/releases/download/v${version}/lazygit_${version}_Linux_${arch}.tar.gz" |
+    tar -xz -C "$tmp" lazygit
+  sudo install "$tmp/lazygit" /usr/local/bin/lazygit
+  rm -rf "$tmp"
+}
+
+install_insomnia() {
+  if [ "$PKG" = brew ]; then
+    brew install --cask insomnia
+    return
+  fi
+  if [ "$PKG" = apt ] && [ "$ARCH" = x86_64 ]; then
+    has insomnia && return 0
+    local url tmp
+    url="$(curl -fsSL https://api.github.com/repos/Kong/insomnia/releases/latest |
+      sed -n 's/.*"browser_download_url": *"\([^"]*Insomnia\.Core-[^"]*\.deb\)".*/\1/p')"
+    [ -n "$url" ] || { warn "Could not find the Insomnia .deb"; return 1; }
+    tmp="$(mktemp -d)"
+    curl -fsSL "$url" -o "$tmp/insomnia.deb"
+    sudo apt-get install -y "$tmp/insomnia.deb"
+    rm -rf "$tmp"
+    return
+  fi
+  # Other distros: Insomnia only ships a .deb, so use Flathub
+  has flatpak || pkg_install - flatpak flatpak flatpak
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  flatpak install --user -y flathub rest.insomnia.Insomnia
+}
+
+install_docker() {
+  if [ "$PKG" = brew ]; then
+    brew install --cask docker
+    return
+  fi
+  if ! has docker; then
+    case $PKG in
+      apt)
+        # Docker's own repo (the distro's docker.io is often old). Ubuntu-based
+        # distros like Linux Mint use the Ubuntu repo of their base release.
+        local distro codename
+        distro="$(. /etc/os-release && [ -n "${UBUNTU_CODENAME:-}" ] && echo ubuntu || echo debian)"
+        codename="$(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")"
+        sudo install -m 0755 -d /etc/apt/keyrings
+        sudo curl -fsSL "https://download.docker.com/linux/$distro/gpg" -o /etc/apt/keyrings/docker.asc
+        sudo chmod a+r /etc/apt/keyrings/docker.asc
+        echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/$distro $codename stable" |
+          sudo tee /etc/apt/sources.list.d/docker.list >/dev/null
+        # Refresh only Docker's repo, so a broken third-party repo does not stop us
+        sudo apt-get update -o Dir::Etc::sourcelist=sources.list.d/docker.list \
+          -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0
+        sudo apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+        ;;
+      dnf) pkg_install - - "moby-engine docker-compose" - ;;
+      pacman) pkg_install - - - "docker docker-compose docker-buildx" ;;
+    esac
+  fi
+  sudo systemctl enable --now docker
+  # Run docker without sudo (takes effect after logging out and back in)
+  if ! id -nG "$USER" | grep -qw docker; then
+    sudo usermod -aG docker "$USER"
+    warn "Log out and back in to use docker without sudo"
+  fi
+}
+
 # ---------------------------------------------------------------------------
 # Run
 # ---------------------------------------------------------------------------
@@ -207,7 +343,15 @@ OPTIONAL_TOOLS=(
   "ruby|RVM and Ruby"
   "python|Miniconda and Python"
   "clojure|Java and Clojure"
+  "firacode|FiraCode font"
+  "monaspace|Monaspace font"
+  "git-extras|git-extras"
+  "tig|tig"
+  "lazygit|lazygit"
+  "insomnia|Insomnia"
+  "docker|Docker"
 )
+[ "$OS" = Linux ] && OPTIONAL_TOOLS+=("toshy|Toshy (Mac-style keyboard shortcuts)")
 
 info "Detected $OS ($ARCH), using $PKG"
 

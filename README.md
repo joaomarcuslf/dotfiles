@@ -11,10 +11,10 @@ cd dotfiles
 sudo chmod +x start.sh
 ./start.sh      # asks before each optional tool
 ./start.sh -y   # installs everything without asking
-./start.sh ruby # only installs the named tools (node, ruby, python, clojure)
+./start.sh ruby # only installs the named tools (node, ruby, python, clojure, firacode, monaspace, git-extras, tig, lazygit, insomnia, docker, toshy)
 ```
 
-Works on macOS (Homebrew) and Linux (apt, dnf or pacman), and it is safe to run again. Optional tools: Node (nvm), Ruby (rvm), Python (Miniconda) and Clojure (Java + Clojure CLI, optionally Leiningen).
+Works on macOS (Homebrew) and Linux (apt, dnf or pacman), and it is safe to run again. Optional tools: Node (nvm), Ruby (rvm), Python (Miniconda), Clojure (Java + Clojure CLI, optionally Leiningen), the FiraCode and [Monaspace](https://github.com/githubnext/monaspace) fonts, [git-extras](https://github.com/tj/git-extras), [tig](https://jonas.github.io/tig/), [lazygit](https://github.com/jesseduffield/lazygit), [Insomnia](https://insomnia.rest/), [Docker](https://www.docker.com/) and, on Linux only, [Toshy](https://github.com/RedBearAK/toshy) for Mac-style keyboard shortcuts (uninstall with `~/.local/src/toshy/setup_toshy.py uninstall`).
 
 To add a tool, write an `install_<name>` function in `start.sh` and add it to the `OPTIONAL_TOOLS` list.
 
@@ -22,22 +22,21 @@ To add a tool, write an `install_<name>` function in `start.sh` and add it to th
 
 ```sh
 ./setup.sh git   # git name/e-mail + GPG signed commits; copies the key and opens GitHub to paste it
+./setup.sh terminal   # GNOME Terminal font (Monaspace Neon by default) and One Dark colors
+./setup.sh desktop    # Linux Mint Cinnamon closer to macOS: button order, top bar + Plank dock, hot corner, Inter font, Ulauncher on Cmd+Space, WhiteSur theme
 ```
+
+`setup.sh desktop` saves your previous settings the first time it runs; undo with `bash ~/.config/dotfiles/desktop-restore.sh`.
 
 Run `./setup.sh` with no arguments to list what it can set up. Shared helpers for both scripts live in `scripts/common.sh`.
 
 ## To manually install:
-- [FiraCode](https://github.com/tonsky/FiraCode/wiki/Installing)
-- [git-extras](https://github.com/tj/git-extras/blob/master/Installation.md)
 - [Hyper](https://hyper.is/)
-- [Docker](https://www.docker.com/)
 - [Gitkraken](https://www.gitkraken.com/)
 - [VsCode](https://code.visualstudio.com/)
 
 ## Recommended:
 - [pip](https://pip.pypa.io/en/stable/installing/)
-- [tig](https://jonas.github.io/tig/INSTALL.html)
-- [Insomnia](https://insomnia.rest/download)
 - [RStudio](https://rstudio.com/products/rstudio/download/)
 - [R](https://cran.r-project.org/)
 - [Anaconda](https://docs.anaconda.com/anaconda/install/)
