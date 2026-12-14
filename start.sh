@@ -96,6 +96,33 @@ install_dotfiles() {
     link "$f"
   done
   touch "$HOME/.bash_locals"
+  mkdir -p "$DOTFILES/local"
+  # Blocks commits matching any local/<custom>/leak-patterns (see README)
+  git -C "$DOTFILES" config core.hooksPath scripts/hooks
+  install_customizations
+}
+
+# Customizations live in local/<name>/ (gitignored, never pushed). Each one
+# whose optional `detect` script succeeds gets its optional `install.sh` run.
+# The shell part (bin/ on PATH, *.sh sourced) is applied by .zshrc.
+install_customizations() {
+  local dir name found=0
+  for dir in "$DOTFILES"/local/*/; do
+    [ -d "$dir" ] || continue
+    found=1
+    name="$(basename "$dir")"
+    if [ -f "$dir/detect" ] && ! sh "$dir/detect" >/dev/null 2>&1; then
+      info "Customization '$name': not for this machine (detect failed), skipping"
+      continue
+    fi
+    info "Customization '$name': applying"
+    if [ -f "$dir/install.sh" ]; then
+      (cd "$dir" && bash ./install.sh) || warn "Customization '$name': install.sh failed"
+    fi
+  done
+  if [ $found -eq 0 ]; then
+    info "No customizations in local/. To add company/machine-only config: ./setup.sh custom <name>"
+  fi
 }
 
 # ---------------------------------------------------------------------------

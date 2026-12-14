@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+#
+# Blocks commits that would publish customization (company/machine) content.
+# Patterns (one extended regex per line, # for comments) come from every
+# local/<custom>/leak-patterns file. local/ is gitignored, so the lists never
+# leak themselves. Both the staged lines and the commit author are checked.
+# Installed by start.sh via `git config core.hooksPath scripts/hooks`.
+# Bypass once (you are sure): git commit --no-verify
+
+set -u
+
+root="$(git rev-parse --show-toplevel)"
+regex="$(cat "$root"/local/*/leak-patterns 2>/dev/null |
+  grep -vE '^[[:space:]]*(#|$)' | paste -sd '|' -)"
+[ -n "$regex" ] || exit 0
+
+status=0
+
+author="$(git var GIT_AUTHOR_IDENT | sed 's/>.*/>/')"
+if echo "$author" | grep -iqE -- "$regex"; then
+  echo "pre-commit: commit author matches a leak pattern: $author" >&2
+  echo "  Set a personal identity for this repo: git config --local user.email <email>" >&2
+  status=1
+fi
+
+# Only look at lines being added, so existing history doesn't block new commits.
+hits="$(git diff --cached -U0 --no-color --diff-filter=ACMR |
+  grep -E '^\+' | grep -vE '^\+\+\+ ' | grep -inE -- "$regex")"
+if [ -n "$hits" ]; then
+  echo "pre-commit: staged changes match a leak pattern:" >&2
+  echo "$hits" | sed 's/^/  /' >&2
+  echo "  Move that into a customization in local/ (see README)." >&2
+  status=1
+fi
+
+[ $status -eq 0 ] || echo "Bypass once with: git commit --no-verify" >&2
+exit $status

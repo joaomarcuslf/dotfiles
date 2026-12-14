@@ -24,3 +24,4 @@ if [ -f "$HOME/google-cloud-sdk/completion.zsh.inc" ]; then . "$HOME/google-clou
 if [ -d "$HOME/bin" ]; then
     PATH="$PATH:$HOME/bin"
 fi
+export PATH="$HOME/.local/bin:$PATH"

@@ -328,6 +328,75 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
+# custom: scaffold a customization in local/<name>/ (never pushed)
+# ---------------------------------------------------------------------------
+
+# A customization holds company/machine-only config. .zshrc applies it when
+# `detect` succeeds: bin/ on PATH, every *.sh sourced last. start.sh runs its
+# install.sh. leak-patterns feeds the pre-commit hook. It gets its own local git
+# repo (no remote) so it is versioned without going near GitHub.
+setup_custom() {
+  local name="${CUSTOM_NAME:-}"
+  [ -n "$name" ] || name="$(read_default "Customization name (e.g. work)" "")"
+  if ! [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    warn "Use only letters, numbers, - and _ in the name."
+    return 1
+  fi
+
+  local dir="$DOTFILES/local/$name"
+  if [ -e "$dir" ]; then
+    warn "$dir already exists"
+    return 1
+  fi
+  mkdir -p "$dir/bin"
+
+  cat >"$dir/detect" <<'EOF'
+# Exit 0 when this customization applies to the current machine; delete this
+# file to always apply it. Runs with sh on every new shell, so keep it fast.
+# Examples:
+#   [ -d "$HOME/dev/acme" ]
+#   [ "$(hostname -s)" = my-work-laptop ]
+#   [ "$(git config --global user.email)" != "${USER}@personal.example" ]
+exit 0
+EOF
+
+  cat >"$dir/$name.sh" <<EOF
+# Sourced (zsh) at the end of ~/dotfiles/.zshrc when ./detect passes, so it can
+# override the generic config. Every *.sh in this folder is sourced.
+# Executables in ./bin are already on PATH.
+
+# export SOME_VAR=value
+# alias work-repo='cd ~/dev/acme'
+EOF
+
+  cat >"$dir/install.sh" <<'EOF'
+#!/usr/bin/env bash
+# Optional: run by ./start.sh (from this folder) when ./detect passes.
+# Install tools, clone repos, etc. Must be safe to run again. Delete if unused.
+EOF
+
+  cat >"$dir/leak-patterns" <<EOF
+# Extended regexes (case-insensitive), one per line. The dotfiles pre-commit hook
+# refuses to commit any added line, or commit author, matching one of them.
+$name
+EOF
+
+  touch "$dir/bin/.gitkeep"
+
+  if has git; then
+    git -C "$dir" init -q
+    git -C "$dir" add -A
+    git -C "$dir" -c commit.gpgsign=false commit -q -m "Scaffold $name customization" ||
+      warn "Could not commit; the repo was still created in $dir"
+  fi
+
+  info "Created $dir"
+  echo "  1. Edit detect, $name.sh and leak-patterns (add bin/ scripts, install.sh if needed)"
+  echo "  2. Open a new terminal (or run: refresh) to apply it"
+  echo "  It has its own local git repo; nothing in local/ is ever pushed with the dotfiles."
+}
+
+# ---------------------------------------------------------------------------
 # Run
 # ---------------------------------------------------------------------------
 
@@ -335,6 +404,7 @@ SETUPS=(
   "git|Git identity and GPG commit signing"
   "terminal|GNOME Terminal font (Monaspace Neon by default) and One Dark colors"
   "desktop|macOS look for Cinnamon: buttons, top bar + Plank dock, hot corner, Inter, Ulauncher, WhiteSur"
+  "custom|Company/machine-only config in local/<name>/, never pushed (./setup.sh custom <name>)"
 )
 
 usage() {
@@ -348,6 +418,12 @@ usage() {
 if [ $# -eq 0 ] || [ "$1" = -h ] || [ "$1" = --help ]; then
   usage
   exit 0
+fi
+
+# `custom` takes the customization name as its argument
+if [ "$1" = custom ]; then
+  CUSTOM_NAME="${2:-}"
+  set -- custom
 fi
 
 for name in "$@"; do
