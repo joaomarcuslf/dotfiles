@@ -83,3 +83,6 @@ tmp
 vendor/*
 yarn-error.log*
 yarn.lock
+# Machine/company-specific layer (see README) and tool state
+/local/
+.claude/

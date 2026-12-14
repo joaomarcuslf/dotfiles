@@ -34,6 +34,22 @@ call plug#begin(expand('~/.vim/plugged'))
 "*****************************************************************************
 "" Plug install packages
 "*****************************************************************************
+Plug '/usr/local/opt/fzf' | Plug 'junegunn/fzf.vim'
+Plug 'vim-scripts/VimCompletesMe'
+Plug 'sjl/tslime.vim'
+Plug 'Lokaltog/vim-easymotion'
+Plug 'kien/rainbow_parentheses.vim'
+Plug 'guns/vim-clojure-static'
+Plug 'guns/vim-clojure-highlight'
+Plug 'tpope/vim-fireplace'
+Plug 'mhinz/vim-signify'
+Plug 'elzr/vim-json'
+Plug 'vim-scripts/paredit.vim'
+Plug 'vim-airline/vim-airline'
+Plug 'vim-scripts/vcscommand.vim'
+Plug 'guns/xterm-color-table.vim'
+Plug 'vim-syntastic/syntastic'
+Plug 'venantius/vim-eastwood'
 Plug 'airblade/vim-gitgutter'
 Plug 'dense-analysis/ale'
 Plug 'editor-bootstrap/vim-bootstrap-updater'

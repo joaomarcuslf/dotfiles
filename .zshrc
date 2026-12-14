@@ -14,10 +14,11 @@ fi
 
 ENABLE_LOAD_NVM=1
 
-# Keep the dotfiles up to date: find the repo through the ~/.zshrc symlink and
+# Keep the dotfiles up to date: find the repo from this file's own path (works
+# whether ~/.zshrc is a symlink to it or a machine file that sources it) and
 # fast-forward master when it is behind. Only on master with no local changes,
 # so it never merges or touches work in progress. Changes load in the next shell.
-DOTFILES_DIR="$(dirname "$(readlink -f ~/.zshrc)")"
+DOTFILES_DIR="${${(%):-%x}:A:h}"
 if [ -d "$DOTFILES_DIR/.git" ] &&
   [ "$(git -C "$DOTFILES_DIR" symbolic-ref --short -q HEAD)" = master ] &&
   [ -z "$(git -C "$DOTFILES_DIR" status --porcelain)" ]; then
@@ -56,7 +57,7 @@ export GOPATH=$HOME/go
 export PATH=$PATH:$GOROOT/bin
 
 # Conda (installed by start.sh in ~/miniconda3; also finds other common locations)
-for __conda_dir in "$HOME/miniconda3" "$HOME/miniconda" "$HOME/anaconda3" "$HOME/opt/anaconda3"; do
+for __conda_dir in "$HOME/miniconda3" "$HOME/miniforge3" "$HOME/miniconda" "$HOME/anaconda3" "$HOME/opt/anaconda3"; do
   if [ -x "$__conda_dir/bin/conda" ]; then
     eval "$("$__conda_dir/bin/conda" shell.zsh hook 2>/dev/null)"
     break
@@ -68,3 +69,16 @@ export NVM_DIR="$([ -z "${XDG_CONFIG_HOME-}" ] && printf %s "${HOME}/.nvm" || pr
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" # This loads nvm
 # Add RVM to PATH for scripting. Make sure this is the last PATH variable change.
 export PATH="$PATH:$HOME/.rvm/bin"
+
+# Customizations: each folder in $DOTFILES_DIR/local/ (gitignored, never pushed)
+# is applied when its optional `detect` script succeeds: bin/ goes on PATH and
+# every *.sh is sourced. Loaded last so it can override anything above.
+# Create one with `./setup.sh custom <name>`; see README.
+for __custom in "$DOTFILES_DIR"/local/*(N/); do
+  [ -f "$__custom/detect" ] && ! sh "$__custom/detect" >/dev/null 2>&1 && continue
+  [ -d "$__custom/bin" ] && export PATH="$__custom/bin:$PATH"
+  for __custom_file in "$__custom"/*.sh(N); do
+    . "$__custom_file"
+  done
+done
+unset __custom __custom_file
